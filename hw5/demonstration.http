@@ -1,0 +1,207 @@
+GET http://localhost:8080/health
+
+###
+
+GET http://localhost:8082/health
+
+###
+
+GET http://localhost:8081/subjects/movie-events-value/versions
+
+###
+
+GET http://localhost:8081/subjects/movie-events-value/versions/latest
+
+###
+
+POST http://localhost:8080/events
+Content-Type: application/json
+
+{
+  "event_id": "00000000-0000-4000-8000-000000000001",
+  "user_id": "demo-a",
+  "movie_id": "movie-a",
+  "event_type": "VIEW_STARTED",
+  "timestamp": "2026-11-01T12:00:00Z",
+  "device_type": "DESKTOP",
+  "session_id": "session-a",
+  "progress_seconds": 0
+}
+
+###
+
+POST http://localhost:8080/events
+Content-Type: application/json
+
+{
+  "event_id": "00000000-0000-4000-8000-000000000002",
+  "user_id": "demo-a",
+  "movie_id": "movie-a",
+  "event_type": "VIEW_PAUSED",
+  "timestamp": "2026-11-01T12:01:00Z",
+  "device_type": "DESKTOP",
+  "session_id": "session-a",
+  "progress_seconds": 60
+}
+
+###
+
+POST http://localhost:8080/events
+Content-Type: application/json
+
+{
+  "event_id": "00000000-0000-4000-8000-000000000003",
+  "user_id": "demo-a",
+  "movie_id": "movie-a",
+  "event_type": "VIEW_RESUMED",
+  "timestamp": "2026-11-01T12:01:30Z",
+  "device_type": "DESKTOP",
+  "session_id": "session-a",
+  "progress_seconds": 60
+}
+
+###
+
+POST http://localhost:8080/events
+Content-Type: application/json
+
+{
+  "event_id": "00000000-0000-4000-8000-000000000004",
+  "user_id": "demo-a",
+  "movie_id": "movie-a",
+  "event_type": "VIEW_FINISHED",
+  "timestamp": "2026-11-01T12:03:30Z",
+  "device_type": "DESKTOP",
+  "session_id": "session-a",
+  "progress_seconds": 180
+}
+
+###
+
+POST http://localhost:8080/events
+Content-Type: application/json
+
+{
+  "event_id": "00000000-0000-4000-8000-000000000005",
+  "user_id": "demo-a",
+  "movie_id": "movie-a",
+  "event_type": "LIKED",
+  "timestamp": "2026-11-01T12:03:35Z",
+  "device_type": "DESKTOP",
+  "session_id": "session-a"
+}
+
+###
+
+POST http://localhost:8080/events
+Content-Type: application/json
+
+{
+  "event_id": "00000000-0000-4000-8000-000000000006",
+  "user_id": "demo-b",
+  "movie_id": "",
+  "event_type": "SEARCHED",
+  "timestamp": "2026-11-01T13:00:00Z",
+  "device_type": "DESKTOP",
+  "session_id": "session-b"
+}
+
+###
+
+POST http://localhost:8080/events
+Content-Type: application/json
+
+{
+  "event_id": "00000000-0000-4000-8000-000000000007",
+  "user_id": "demo-b",
+  "movie_id": "movie-b",
+  "event_type": "VIEW_STARTED",
+  "timestamp": "2026-11-01T13:00:10Z",
+  "device_type": "DESKTOP",
+  "session_id": "session-b",
+  "progress_seconds": 0
+}
+
+###
+
+POST http://localhost:8080/events
+Content-Type: application/json
+
+{
+  "event_id": "00000000-0000-4000-8000-000000000008",
+  "user_id": "demo-a",
+  "movie_id": "movie-a",
+  "event_type": "VIEW_STARTED",
+  "timestamp": "2026-11-02T12:00:00Z",
+  "device_type": "DESKTOP",
+  "session_id": "session-a-day1",
+  "progress_seconds": 0
+}
+
+###
+
+POST http://localhost:8080/events
+Content-Type: application/json
+
+{
+  "event_id": "00000000-0000-4000-8000-000000000009",
+  "user_id": "demo-b",
+  "movie_id": "movie-b",
+  "event_type": "VIEW_STARTED",
+  "timestamp": "2026-11-08T12:00:00Z",
+  "device_type": "DESKTOP",
+  "session_id": "session-b-day7",
+  "progress_seconds": 0
+}
+
+###
+
+POST http://localhost:8123/
+Authorization: Basic bW92aWU6bW92aWU=
+Content-Type: text/plain
+
+SELECT * FROM cinema.events WHERE user_id IN ('demo-a', 'demo-b') ORDER BY timestamp FORMAT JSONEachRow
+
+###
+
+POST http://localhost:8082/aggregate?date=2026-11-01
+
+###
+
+GET http://localhost:8082/metrics?date=2026-11-01
+
+###
+
+POST http://localhost:8123/
+Authorization: Basic bW92aWU6bW92aWU=
+Content-Type: text/plain
+
+SELECT * FROM cinema.daily_metrics WHERE date = '2026-11-01' ORDER BY metric, value DESC FORMAT JSONEachRow
+
+###
+
+POST http://localhost:8082/aggregate?date=2026-11-01
+
+###
+
+GET http://localhost:8082/metrics?date=2026-11-01
+
+###
+
+POST http://localhost:8080/events
+Content-Type: application/json
+
+{
+  "event_id": "00000000-0000-4000-8000-000000000099",
+  "user_id": "demo-a",
+  "movie_id": "movie-a",
+  "event_type": "VIEW_STARTED",
+  "timestamp": "2026-11-01T14:00:00Z",
+  "device_type": "DESKTOP",
+  "session_id": "invalid-session",
+  "progress_seconds": -1
+}
+
+###
+
+POST http://localhost:8082/aggregate?date=invalid

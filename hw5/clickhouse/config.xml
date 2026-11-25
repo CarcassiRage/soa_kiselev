@@ -1,0 +1,8 @@
+<clickhouse>
+    <format_schema_path>/etc/clickhouse-server/format_schemas/</format_schema_path>
+    <kafka>
+        <consumer>
+            <auto_offset_reset>earliest</auto_offset_reset>
+        </consumer>
+    </kafka>
+</clickhouse>

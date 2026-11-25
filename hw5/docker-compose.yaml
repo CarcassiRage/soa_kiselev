@@ -1,0 +1,220 @@
+services:
+  kafka:
+    image: confluentinc/cp-kafka:7.8.12
+    ports:
+      - "127.0.0.1:9092:9092"
+    environment: &kafka-environment
+      CLUSTER_ID: "q1Sh-9_ISia_zwGINzRvyQ"
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093,2@kafka-2:29093,3@kafka-3:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092,CONTROLLER://0.0.0.0:29093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 2
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck: &kafka-healthcheck
+      test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:29092", "--list"]
+      interval: 10s
+      timeout: 10s
+      retries: 18
+      start_period: 20s
+
+  kafka-2:
+    image: confluentinc/cp-kafka:7.8.12
+    ports:
+      - "127.0.0.1:9094:9092"
+    environment:
+      <<: *kafka-environment
+      KAFKA_NODE_ID: 2
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-2:29092,EXTERNAL://localhost:9094
+    volumes:
+      - kafka-2-data:/var/lib/kafka/data
+    healthcheck: *kafka-healthcheck
+
+  kafka-3:
+    image: confluentinc/cp-kafka:7.8.12
+    ports:
+      - "127.0.0.1:9096:9092"
+    environment:
+      <<: *kafka-environment
+      KAFKA_NODE_ID: 3
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-3:29092,EXTERNAL://localhost:9096
+    volumes:
+      - kafka-3-data:/var/lib/kafka/data
+    healthcheck: *kafka-healthcheck
+
+  kafka-init:
+    image: confluentinc/cp-kafka:7.8.12
+    entrypoint: ["/bin/bash", "/scripts/init-kafka.sh"]
+    volumes:
+      - ./scripts/init-kafka.sh:/scripts/init-kafka.sh:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
+
+  schema-registry:
+    image: confluentinc/cp-schema-registry:7.8.12
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: PLAINTEXT://kafka:29092,PLAINTEXT://kafka-2:29092,PLAINTEXT://kafka-3:29092
+      SCHEMA_REGISTRY_KAFKASTORE_TOPIC_REPLICATION_FACTOR: 3
+      SCHEMA_REGISTRY_HEAP_OPTS: -Xms128m -Xmx256m
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "5", "http://localhost:8081/subjects"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 20s
+
+  schema-init:
+    build:
+      context: .
+      dockerfile: docker/schema-init.Dockerfile
+    command:
+      - -registry-url=http://schema-registry:8081
+      - -schema=/schemas/movie/v1/movie_event.proto
+    volumes:
+      - ./schemas:/schemas:ro
+    depends_on:
+      schema-registry:
+        condition: service_healthy
+
+  movie-service:
+    build:
+      context: .
+      dockerfile: docker/movie-service.Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      HTTP_ADDR: :8080
+      GIN_MODE: release
+      KAFKA_BROKERS: kafka:29092,kafka-2:29092,kafka-3:29092
+      SCHEMA_REGISTRY_URL: http://schema-registry:8081
+      GENERATOR_ENABLED: ${GENERATOR_ENABLED:-true}
+      GENERATOR_INTERVAL: ${GENERATOR_INTERVAL:-1s}
+    depends_on:
+      schema-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    stop_grace_period: 30s
+
+  clickhouse:
+    build:
+      context: .
+      dockerfile: docker/clickhouse.Dockerfile
+    ports:
+      - "127.0.0.1:8123:8123"
+    environment:
+      CLICKHOUSE_USER: movie
+      CLICKHOUSE_PASSWORD: movie
+      CLICKHOUSE_ALWAYS_RUN_INITDB_SCRIPTS: "1"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "--host", "clickhouse", "--user", "movie", "--password", "movie", "--query", "SELECT count() FROM cinema.daily_metrics"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  postgres:
+    image: postgres:17-alpine
+    ports:
+      - "127.0.0.1:55432:5432"
+    environment:
+      POSTGRES_USER: movie
+      POSTGRES_PASSWORD: movie
+      PGPASSWORD: movie
+      POSTGRES_DB: analytics
+      TZ: UTC
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "psql", "--host", "postgres", "--username", "movie", "--dbname", "analytics", "--command", "SELECT 1 FROM daily_metrics LIMIT 0"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  aggregation-service:
+    build:
+      context: .
+      dockerfile: docker/aggregation-service.Dockerfile
+    ports:
+      - "127.0.0.1:8082:8082"
+    environment:
+      HTTP_ADDR: :8082
+      GIN_MODE: release
+      DATABASE_URL: postgres://movie:movie@postgres:5432/analytics?sslmode=disable
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: movie
+      CLICKHOUSE_PASSWORD: movie
+      AGGREGATION_INTERVAL: ${AGGREGATION_INTERVAL:-60s}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8082/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    stop_grace_period: 30s
+
+  integration-test:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: docker/integration-test.Dockerfile
+    environment:
+      MOVIE_SERVICE_URL: http://movie-service:8080
+      AGGREGATION_URL: http://aggregation-service:8082
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: movie
+      CLICKHOUSE_PASSWORD: movie
+    depends_on:
+      movie-service:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      aggregation-service:
+        condition: service_healthy
+
+volumes:
+  kafka-data:
+  kafka-2-data:
+  kafka-3-data:
+  clickhouse-data:
+  postgres-data:
