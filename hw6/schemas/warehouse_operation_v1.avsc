@@ -1,0 +1,26 @@
+{
+  "type": "record",
+  "namespace": "warehouse",
+  "name": "WarehouseOperation",
+  "fields": [
+    {"name": "event_id", "type": "string"},
+    {"name": "event_type", "type": "string"},
+    {"name": "timestamp", "type": "string"},
+    {"name": "product_id", "type": "string", "default": ""},
+    {"name": "zone_id", "type": "string", "default": ""},
+    {"name": "from_zone_id", "type": "string", "default": ""},
+    {"name": "to_zone_id", "type": "string", "default": ""},
+    {"name": "quantity", "type": "int", "default": 0},
+    {"name": "counted_quantity", "type": ["null", "int"], "default": null},
+    {"name": "order_id", "type": "string", "default": ""},
+    {"name": "items", "type": {"type": "array", "items": {
+      "type": "record",
+      "name": "OrderItem",
+      "fields": [
+        {"name": "product_id", "type": "string"},
+        {"name": "zone_id", "type": "string"},
+        {"name": "quantity", "type": "int"}
+      ]
+    }}, "default": []}
+  ]
+}

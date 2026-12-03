@@ -1,0 +1,295 @@
+@api = http://localhost:8080
+@registry = http://localhost:8081
+@prefix = SKU
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-001-receive", "event_type": "PRODUCT_RECEIVED",
+  "product_id": "{{prefix}}-001", "zone_id": "ZONE-A", "quantity": 100,
+  "timestamp": "2026-04-01T12:00:00Z"
+}
+
+###
+GET {{api}}/inventory/products/{{prefix}}-001/zones/ZONE-A
+
+###
+GET {{api}}/inventory/products/{{prefix}}-001
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-001-reserve", "event_type": "PRODUCT_RESERVED",
+  "product_id": "{{prefix}}-001", "zone_id": "ZONE-A", "quantity": 30,
+  "timestamp": "2026-04-01T12:01:00Z"
+}
+
+###
+GET {{api}}/inventory/products/{{prefix}}-001/zones/ZONE-A
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-001-move", "event_type": "PRODUCT_MOVED",
+  "product_id": "{{prefix}}-001", "from_zone_id": "ZONE-A", "to_zone_id": "ZONE-B", "quantity": 20,
+  "timestamp": "2026-04-01T12:02:00Z"
+}
+
+###
+GET {{api}}/inventory/products/{{prefix}}-001/zones
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-001-ship", "event_type": "PRODUCT_SHIPPED",
+  "product_id": "{{prefix}}-001", "zone_id": "ZONE-A", "quantity": 10,
+  "timestamp": "2026-04-01T12:03:00Z"
+}
+
+###
+GET {{api}}/inventory/products/{{prefix}}-001/zones/ZONE-A
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-001-create", "event_type": "ORDER_CREATED",
+  "order_id": "{{prefix}}-order-1", "timestamp": "2026-04-01T12:04:00Z",
+  "items": [{"product_id": "{{prefix}}-001", "zone_id": "ZONE-A", "quantity": 15}]
+}
+
+###
+GET {{api}}/orders/{{prefix}}-order-1
+
+###
+GET {{api}}/inventory/products/{{prefix}}-001/zones/ZONE-A
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-001-complete", "event_type": "ORDER_COMPLETED",
+  "order_id": "{{prefix}}-order-1", "timestamp": "2026-04-01T12:05:00Z"
+}
+
+###
+GET {{api}}/orders/{{prefix}}-order-1
+
+###
+GET {{api}}/inventory/products/{{prefix}}-001/zones/ZONE-A
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-001-release", "event_type": "PRODUCT_RELEASED",
+  "product_id": "{{prefix}}-001", "zone_id": "ZONE-A", "quantity": 5,
+  "timestamp": "2026-04-01T12:06:00Z"
+}
+
+###
+GET {{api}}/inventory/products/{{prefix}}-001/zones/ZONE-A
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-001-count", "event_type": "INVENTORY_COUNTED",
+  "product_id": "{{prefix}}-001", "zone_id": "ZONE-A", "counted_quantity": 0,
+  "timestamp": "2026-04-01T12:07:00Z"
+}
+
+###
+GET {{api}}/inventory/products/{{prefix}}-001/zones/ZONE-A
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-002-receive", "event_type": "PRODUCT_RECEIVED",
+  "product_id": "{{prefix}}-002", "zone_id": "ZONE-A", "quantity": 50,
+  "timestamp": "2026-04-01T12:00:00Z"
+}
+
+###
+GET {{api}}/inventory/products/{{prefix}}-002
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-002-receive", "event_type": "PRODUCT_RECEIVED",
+  "product_id": "{{prefix}}-002", "zone_id": "ZONE-A", "quantity": 50,
+  "timestamp": "2026-04-01T12:00:00Z"
+}
+
+###
+GET {{api}}/inventory/products/{{prefix}}-002
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-003-receive", "event_type": "PRODUCT_RECEIVED",
+  "product_id": "{{prefix}}-003", "zone_id": "ZONE-A", "quantity": 100,
+  "timestamp": "2026-04-01T12:00:00Z"
+}
+
+###
+GET {{api}}/inventory/products/{{prefix}}-003/zones/ZONE-A
+
+###
+GET {{api}}/inventory/products/{{prefix}}-003
+
+###
+GET {{api}}/inventory/zones/ZONE-A
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-004-receive", "event_type": "PRODUCT_RECEIVED",
+  "product_id": "{{prefix}}-004", "zone_id": "ZONE-A", "quantity": 100,
+  "timestamp": "2026-04-01T12:00:00Z"
+}
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-004-ship", "event_type": "PRODUCT_SHIPPED",
+  "product_id": "{{prefix}}-004", "zone_id": "ZONE-A", "quantity": 20,
+  "timestamp": "2026-04-01T12:05:00Z"
+}
+
+###
+GET {{api}}/inventory/products/{{prefix}}-004
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-004-late", "event_type": "PRODUCT_RECEIVED",
+  "product_id": "{{prefix}}-004", "zone_id": "ZONE-A", "quantity": 50,
+  "timestamp": "2026-04-01T12:02:00Z"
+}
+
+###
+GET {{api}}/events/{{prefix}}-004-late
+
+###
+GET {{api}}/inventory/products/{{prefix}}-004
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-005-bad", "event_type": "PRODUCT_SHIPPED",
+  "product_id": "{{prefix}}-005", "zone_id": "ZONE-A", "quantity": -5,
+  "timestamp": "2026-04-01T12:00:00Z"
+}
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-005-receive", "event_type": "PRODUCT_RECEIVED",
+  "product_id": "{{prefix}}-005", "zone_id": "ZONE-A", "quantity": 12,
+  "timestamp": "2026-04-01T12:01:00Z"
+}
+
+###
+GET {{api}}/inventory/products/{{prefix}}-005
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-006-receive", "event_type": "PRODUCT_RECEIVED",
+  "product_id": "{{prefix}}-006", "zone_id": "ZONE-A", "quantity": 200,
+  "timestamp": "2026-04-01T12:00:00Z"
+}
+
+###
+GET {{api}}/inventory/products/{{prefix}}-006
+
+###
+POST {{api}}/events
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-006-ship", "event_type": "PRODUCT_SHIPPED",
+  "product_id": "{{prefix}}-006", "zone_id": "ZONE-A", "quantity": 50,
+  "timestamp": "2026-04-01T12:01:00Z"
+}
+
+###
+GET {{api}}/inventory/products/{{prefix}}-006
+
+###
+GET {{api}}/inventory/products/{{prefix}}-006/zones/ZONE-A
+
+###
+GET {{registry}}/subjects/warehouse.ProductReceived/versions
+
+###
+GET {{registry}}/subjects/warehouse.ProductReceived/versions/1
+
+###
+GET {{registry}}/subjects/warehouse.ProductReceived/versions/2
+
+###
+GET {{registry}}/config/warehouse.ProductReceived
+
+###
+POST {{api}}/events?version=1
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-008-v1", "event_type": "PRODUCT_RECEIVED",
+  "product_id": "{{prefix}}-008", "zone_id": "ZONE-A", "quantity": 10,
+  "timestamp": "2026-04-01T12:00:00Z"
+}
+
+###
+GET {{api}}/inventory/products/{{prefix}}-008/zones/ZONE-A
+
+###
+POST {{api}}/events?version=2
+Content-Type: application/json
+
+{
+  "event_id": "{{prefix}}-008-v2", "event_type": "PRODUCT_RECEIVED",
+  "product_id": "{{prefix}}-008", "zone_id": "ZONE-A", "quantity": 7,
+  "supplier_id": "SUP-001", "timestamp": "2026-04-01T12:01:00Z"
+}
+
+###
+GET {{api}}/inventory/products/{{prefix}}-008/zones/ZONE-A
+
+###
+GET {{api}}/events/{{prefix}}-008-v1
+
+###
+GET {{api}}/events/{{prefix}}-008-v2
